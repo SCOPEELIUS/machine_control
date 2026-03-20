@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/">
+        <file>Images/scent edu-04.png</file>
+        <file>Images/bg3.jpg</file>
+        <file>Images/bg2.jpg</file>
+        <file>Images/bg1.jpg</file>
+    </qresource>
+</RCC>
