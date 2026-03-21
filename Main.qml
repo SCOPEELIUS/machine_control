@@ -67,10 +67,10 @@ Window {
                 Layout.preferredHeight: parent.height * 0.1
                 Layout.maximumHeight: 50
 
-                SearchField {
+                TextField {
                     id: searchField
-                    suggestionModel: weather.suggestions
-                    textRole: "display"
+                    placeholderText: "Search city..." // Adds nice helper text
+                    color: "#ffffff"
 
                     anchors.centerIn: parent
                     width: parent.width
@@ -79,6 +79,7 @@ Window {
                     Layout.alignment: Qt.AlignHCenter
                     Material.theme: Material.Dark
                     Material.accent: "#ffffffff"
+
                     background: Rectangle {
                         color: "#40000000" // 25% transparent black
                         radius: searchField.height / 2
@@ -88,36 +89,71 @@ Window {
                     leftPadding: 40
                     rightPadding: 40
 
-                    delegate: ItemDelegate {
-                        width: ListView.view.width
-                        text: model.display
-
-                        // We ONLY override the text component.
-                        // Qt handles the background hover effects automatically!
-                        contentItem: Text {
-                            text: parent.text
-                            // Changes from grey to pure white when the mouse touches it
-                            color: parent.hovered ? "#ffffff" : "#cccccc"
-                            font.pointSize: 12
-                            verticalAlignment: Text.AlignVCenter
+                    // 1. The Typing Signal
+                    onTextEdited: {
+                        weather.fetchSuggestions(text);
+                        // Open the dropdown if we typed enough letters
+                        if (text.length >= 2) {
+                            suggestionPopup.open();
+                        } else {
+                            suggestionPopup.close();
                         }
                     }
 
-                    onTextEdited: {
-                        weather.fetchSuggestions(text);
-                    }
-
+                    // 2. The Enter Key Signal
                     onAccepted: {
                         weather.searchCity(text);
-                        searchField.text = "";// Clear the bar after searching
+                        searchField.text = "";
+                        weather.fetchSuggestions(""); // Tells C++ to clear the model
+                        suggestionPopup.close();
                         forceActiveFocus();  // Drop the keyboard cursor
                     }
 
-                    onActivated: function (index) {
-                        // Grab the exact text the user clicked using the row index
-                        weather.searchSelectedCity(index);
-                        searchField.text = "";
-                        forceActiveFocus();
+                    // 3. The Custom Dropdown Menu
+                    Popup {
+                        id: suggestionPopup
+                        y: searchField.height + 5 // Float just below the search bar
+                        width: searchField.width
+                        padding: 0
+
+                        // Close if the user clicks somewhere else
+                        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+                        background: Rectangle {
+                            color: "#aa000000" // Dark semi-transparent background
+                            radius: 10
+                        }
+
+                        contentItem: ListView {
+                            id: listView
+                            // Automatically grow, but stop at 200px tall so it doesn't cover the whole screen
+                            implicitHeight: Math.min(contentHeight, 200)
+                            clip: true
+
+                            // Point directly to your C++ model!
+                            model: weather.suggestions
+
+                            delegate: ItemDelegate {
+                                width: listView.width
+                                text: model.display
+
+                                contentItem: Text {
+                                    text: parent.text
+                                    color: parent.hovered ? "#ffffff" : "#cccccc"
+                                    font.pointSize: 12
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+
+                                // 4. The Click Signal (Replaces onActivated)
+                                onClicked: {
+                                    weather.searchSelectedCity(index);
+                                    searchField.text = "";
+                                    weather.fetchSuggestions(""); // Tells C++ to clear the model
+                                    suggestionPopup.close();
+                                    forceActiveFocus();
+                                }
+                            }
+                        }
                     }
                 }
             }
