@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Quick)
-find_package(Qt6 REQUIRED COMPONENTS Designer)
+# find_package(Qt6 REQUIRED COMPONENTS Designer)
 
 qt_standard_project_setup(REQUIRES 6.10)
 
